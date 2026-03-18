@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Agenda Estudis" />
+<meta name="theme-color" content="#ffffff" />
+<title>Agenda Cap d'Estudis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=DM+Serif+Display&display=swap" rel="stylesheet" />
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f7f5f0; --surface: #ffffff;
+  --border: rgba(0,0,0,0.1); --border-mid: rgba(0,0,0,0.18);
+  --text: #1a1a18; --text-2: #5a5a55; --text-3: #999990;
+  --accent: #2a5c8a; --accent-bg: #e8f0f8; --accent-border: rgba(42,92,138,0.3);
+  --radius: 12px; --radius-sm: 8px;
+  --font: 'DM Sans', sans-serif; --font-display: 'DM Serif Display', serif;
+}
+html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100dvh; padding-bottom: env(safe-area-inset-bottom); }
+
+.site-header { background: var(--surface); border-bottom: 0.5px solid var(--border); padding: 0 1.5rem; position: sticky; top: 0; z-index: 10; }
+.header-inner { max-width: 1100px; margin: 0 auto; display: flex; align-items: center; height: 56px; gap: 12px; }
+.site-title { font-family: var(--font-display); font-size: 20px; color: var(--text); flex: 1; }
+.sync-status { font-size: 11px; color: var(--text-3); display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.sync-dot { width: 6px; height: 6px; border-radius: 50%; background: #ccc; flex-shrink: 0; transition: background 0.3s; }
+.sync-dot.ok { background: #1D9E75; }
+.sync-dot.err { background: #c0392b; }
+.sync-dot.loading { background: #BA7517; animation: pulse 1s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+.main { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
+
+.nav-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 1.25rem; }
+.year-btn { background: var(--surface); border: 0.5px solid var(--border-mid); border-radius: 99px; padding: 6px 16px; font-size: 13px; font-family: var(--font); cursor: pointer; color: var(--text-2); }
+.year-btn:hover { background: var(--bg); color: var(--text); }
+.year-btn.active { background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent); font-weight: 500; }
+.add-year-btn { background: transparent; border: 0.5px dashed var(--border-mid); border-radius: 99px; padding: 6px 16px; font-size: 13px; font-family: var(--font); cursor: pointer; color: var(--text-3); }
+.add-year-btn:hover { color: var(--text); background: var(--surface); }
+
+.top-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 1.25rem; padding: 10px 14px; background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-sm); }
+.filter-label { font-size: 12px; color: var(--text-3); white-space: nowrap; }
+.tag-filter { display: flex; gap: 6px; flex-wrap: wrap; }
+.tag-pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 99px; font-size: 12px; cursor: pointer; border: 0.5px solid transparent; transition: opacity 0.15s; font-family: var(--font); }
+.tag-pill.inactive { opacity: 0.35; }
+.sep { width: 0.5px; height: 20px; background: var(--border-mid); flex-shrink: 0; }
+.bullet-label { font-size: 12px; color: var(--text-3); white-space: nowrap; }
+.bullet-opts { display: flex; gap: 4px; }
+.bullet-opt { background: transparent; border: 0.5px solid var(--border-mid); border-radius: var(--radius-sm); padding: 3px 9px; font-size: 13px; cursor: pointer; color: var(--text-2); font-family: var(--font); }
+.bullet-opt.active { background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent); }
+.manage-tags-btn { margin-left: auto; background: transparent; border: 0.5px solid var(--border-mid); border-radius: var(--radius-sm); padding: 4px 10px; font-size: 12px; cursor: pointer; color: var(--text-2); font-family: var(--font); white-space: nowrap; }
+.manage-tags-btn:hover { background: var(--bg); }
+
+.months-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+.month-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; }
+.month-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.month-name { font-size: 14px; font-weight: 500; color: var(--text); display: flex; align-items: center; gap: 8px; }
+.month-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.note-count { font-size: 11px; color: var(--text-3); }
+.notes-by-tag { margin-bottom: 2px; }
+.tag-group-header { margin: 8px 0 5px; }
+.tag-group-label { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 99px; }
+.notes-list { list-style: none; }
+.note-item { display: flex; align-items: baseline; gap: 7px; padding: 4px 0; border-bottom: 0.5px solid var(--border); font-size: 13px; color: var(--text); line-height: 1.5; }
+.note-item:last-child { border-bottom: none; }
+.note-bullet { flex-shrink: 0; font-size: 13px; user-select: none; line-height: 1.6; }
+.note-text { flex: 1; white-space: pre-wrap; word-break: break-word; }
+.note-del { background: none; border: none; cursor: pointer; color: var(--text-3); font-size: 16px; padding: 0 2px; line-height: 1.4; flex-shrink: 0; }
+.note-del:hover { color: #c0392b; }
+.empty-state { font-size: 12px; color: var(--text-3); padding: 4px 0; font-style: italic; }
+
+.add-area { margin-top: 10px; border-top: 0.5px solid var(--border); padding-top: 10px; }
+.add-area textarea { width: 100%; font-size: 13px; padding: 8px 10px; border: 0.5px solid var(--border-mid); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); resize: vertical; min-height: 72px; font-family: var(--font); line-height: 1.5; }
+.add-area textarea::placeholder { color: var(--text-3); }
+.add-area textarea:focus { outline: none; border-color: rgba(42,92,138,0.5); }
+.add-footer { display: flex; gap: 6px; margin-top: 6px; align-items: center; }
+.add-footer select { font-size: 12px; padding: 5px 6px; border: 0.5px solid var(--border-mid); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font-family: var(--font); flex: 1; min-width: 0; }
+.add-footer button { background: var(--accent-bg); border: 0.5px solid var(--accent-border); border-radius: var(--radius-sm); padding: 5px 14px; font-size: 12px; cursor: pointer; color: var(--accent); font-family: var(--font); font-weight: 500; white-space: nowrap; }
+.add-footer button:hover { background: #d4e5f5; }
+.add-footer button:disabled { opacity: 0.5; cursor: default; }
+
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 1rem; }
+.modal { background: var(--surface); border: 0.5px solid var(--border-mid); border-radius: var(--radius); padding: 1.5rem; width: 340px; max-width: 100%; }
+.modal h3 { font-family: var(--font-display); font-size: 18px; margin-bottom: 14px; color: var(--text); }
+.modal input[type=text] { width: 100%; font-size: 14px; padding: 8px 10px; border: 0.5px solid var(--border-mid); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font-family: var(--font); margin-bottom: 12px; }
+.modal input[type=text]:focus { outline: none; border-color: rgba(42,92,138,0.5); }
+.modal-btns { display: flex; gap: 8px; justify-content: flex-end; }
+.modal-btns button { padding: 7px 16px; font-size: 13px; border-radius: var(--radius-sm); cursor: pointer; font-family: var(--font); }
+.btn-cancel { background: transparent; border: 0.5px solid var(--border-mid); color: var(--text-2); }
+.btn-ok { background: var(--accent-bg); border: 0.5px solid var(--accent-border); color: var(--accent); font-weight: 500; }
+.btn-ok:hover { background: #d4e5f5; }
+.tag-manage-list { margin-bottom: 14px; max-height: 240px; overflow-y: auto; }
+.tag-manage-item { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 0.5px solid var(--border); }
+.tag-manage-item:last-child { border-bottom: none; }
+.tag-swatch { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+.tag-manage-name { flex: 1; font-size: 13px; color: var(--text); }
+.tag-manage-del { background: none; border: none; cursor: pointer; color: var(--text-3); font-size: 16px; }
+.tag-manage-del:hover { color: #c0392b; }
+.new-tag-row { display: flex; gap: 6px; align-items: center; margin-top: 10px; }
+.new-tag-row input[type=text] { flex: 1; font-size: 13px; padding: 6px 8px; border: 0.5px solid var(--border-mid); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font-family: var(--font); margin-bottom: 0; }
+.new-tag-row input[type=color] { width: 34px; height: 34px; padding: 2px; border-radius: var(--radius-sm); flex-shrink: 0; cursor: pointer; border: 0.5px solid var(--border-mid); }
+.new-tag-row button { padding: 6px 12px; font-size: 12px; border-radius: var(--radius-sm); cursor: pointer; background: var(--accent-bg); border: 0.5px solid var(--accent-border); color: var(--accent); font-family: var(--font); font-weight: 500; white-space: nowrap; }
+
+.loading-screen { position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; z-index: 500; }
+.loading-screen p { font-size: 14px; color: var(--text-2); }
+.spinner { width: 28px; height: 28px; border: 2px solid var(--border-mid); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 640px) {
+  .main { padding: 1rem; }
+  .months-grid { grid-template-columns: 1fr; }
+  .top-bar { flex-wrap: wrap; gap: 8px; }
+  .sep { display: none; }
+  .manage-tags-btn { margin-left: 0; }
+}
+@media (display-mode: standalone) {
+  .site-header { padding-top: env(safe-area-inset-top); height: calc(56px + env(safe-area-inset-top)); }
+  .header-inner { height: 56px; }
+}
+</style>
+</head>
+<body>
+
+<div class="loading-screen" id="loading-screen">
+  <div class="spinner"></div>
+  <p>Carregant dades…</p>
+</div>
+
+<header class="site-header">
+  <div class="header-inner">
+    <span class="site-title">Agenda d'Estudis</span>
+    <div class="sync-status">
+      <div class="sync-dot" id="sync-dot"></div>
+      <span id="sync-label">Connectant…</span>
+    </div>
+  </div>
+</header>
+
+<main class="main">
+  <div class="nav-row" id="nav"></div>
+  <div class="top-bar">
+    <span class="filter-label">Filtra:</span>
+    <div class="tag-filter" id="tag-filter"></div>
+    <div class="sep"></div>
+    <span class="bullet-label">Llista:</span>
+    <div class="bullet-opts">
+      <button class="bullet-opt active" data-b="•" onclick="setBullet('•',this)">•</button>
+      <button class="bullet-opt" data-b="–" onclick="setBullet('–',this)">–</button>
+      <button class="bullet-opt" data-b="*" onclick="setBullet('*',this)">*</button>
+      <button class="bullet-opt" data-b="▸" onclick="setBullet('▸',this)">▸</button>
+    </div>
+    <button class="manage-tags-btn" onclick="openTagModal()">Gestiona etiquetes</button>
+  </div>
+  <div class="months-grid" id="grid"></div>
+</main>
+
+<div class="overlay" id="year-overlay" style="display:none;">
+  <div class="modal">
+    <h3>Nou curs</h3>
+    <input type="text" id="new-year-input" placeholder="p.ex. 2026-2027" maxlength="20" />
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeYearModal()">Cancel·la</button>
+      <button class="btn-ok" onclick="confirmAddYear()">Afegeix</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="tag-overlay" style="display:none;">
+  <div class="modal">
+    <h3>Etiquetes</h3>
+    <div class="tag-manage-list" id="tag-manage-list"></div>
+    <div class="new-tag-row">
+      <input type="text" id="new-tag-name" placeholder="Nova etiqueta..." maxlength="30" />
+      <input type="color" id="new-tag-color" value="#2a5c8a" />
+      <button onclick="addTag()">+ Afegeix</button>
+    </div>
+    <div class="modal-btns" style="margin-top:14px;">
+      <button class="btn-ok" onclick="closeTagModal()">Fet</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPA_URL = 'https://koqddkemnavnpszcklgm.supabase.co';
+const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtvcWRka2VtbmF2bnBzemNrbGdtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM4Mjk0MjEsImV4cCI6MjA4OTQwNTQyMX0.Tgc1hvT9Vuk-B5zEeFUPaZFZMV6BENTrE0mzblaIF5s';
+
+const H = {
+  'apikey': SUPA_KEY,
+  'Authorization': 'Bearer ' + SUPA_KEY,
+  'Content-Type': 'application/json',
+  'Prefer': 'return=representation'
+};
+
+async function sb(method, table, params='', body=null) {
+  const opts = { method, headers: {...H} };
+  if (method === 'GET') delete opts.headers['Prefer'];
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(`${SUPA_URL}/rest/v1/${table}${params}`, opts);
+  if (!r.ok) throw new Error(await r.text());
+  const txt = await r.text();
+  return txt ? JSON.parse(txt) : [];
+}
+
+const MONTHS = [
+  {key:'set',label:'Setembre',color:'#1D9E75'},{key:'oct',label:'Octubre',color:'#378ADD'},
+  {key:'nov',label:'Novembre',color:'#BA7517'},{key:'des',label:'Desembre',color:'#D85A30'},
+  {key:'gen',label:'Gener',color:'#534AB7'},{key:'feb',label:'Febrer',color:'#D4537E'},
+  {key:'mar',label:'Març',color:'#3B6D11'},{key:'abr',label:'Abril',color:'#0F6E56'},
+  {key:'mai',label:'Maig',color:'#993C1D'},{key:'jun',label:'Juny',color:'#185FA5'},
+  {key:'jul',label:'Juliol',color:'#639922'},{key:'ago',label:'Agost',color:'#854F0B'},
+];
+
+let years=[], tags=[], notes=[], activeYear=null, activeFilters=new Set(), bulletChar='•';
+
+function syncState(s, label) {
+  document.getElementById('sync-dot').className = 'sync-dot ' + s;
+  document.getElementById('sync-label').textContent = label;
+}
+
+async function loadAll() {
+  syncState('loading','Carregant…');
+  try {
+    const [yD,tD,nD] = await Promise.all([
+      sb('GET','years','?order=id'),
+      sb('GET','tags','?order=sort_order'),
+      sb('GET','notes','?order=created_at'),
+    ]);
+    years = yD.map(y => y.id);
+    tags = tD;
+    notes = nD;
+    activeYear = years.includes(activeYear) ? activeYear : (years[years.length-1] || null);
+    activeFilters = new Set(tags.map(t => t.id));
+    const b = localStorage.getItem('cap_estudis_bullet');
+    if (b) {
+      bulletChar = b;
+      document.querySelectorAll('.bullet-opt').forEach(btn => btn.classList.toggle('active', btn.dataset.b === b));
+    }
+    document.getElementById('loading-screen').style.display = 'none';
+    syncState('ok','Sincronitzat');
+    render();
+  } catch(e) {
+    document.getElementById('loading-screen').innerHTML =
+      '<p style="color:#c0392b;padding:2rem;text-align:center;font-family:sans-serif">No s\'ha pogut connectar.<br><br>' +
+      '<button onclick="loadAll()" style="margin-top:12px;padding:8px 18px;border-radius:8px;border:1px solid #c0392b;background:transparent;cursor:pointer;color:#c0392b;font-size:14px">Reintenta</button></p>';
+  }
+}
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function hexToRgba(hex,a){const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return `rgba(${r},${g},${b},${a})`;}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2);}
+
+function setBullet(c,btn){
+  bulletChar=c;
+  document.querySelectorAll('.bullet-opt').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  try{localStorage.setItem('cap_estudis_bullet',c);}catch(e){}
+  renderGrid();
+}
+
+function render(){renderNav();renderFilters();renderGrid();}
+
+function renderNav(){
+  const nav=document.getElementById('nav'); nav.innerHTML='';
+  years.forEach(y=>{
+    const btn=document.createElement('button');
+    btn.className='year-btn'+(y===activeYear?' active':'');
+    btn.textContent=y;
+    btn.onclick=()=>{activeYear=y;render();};
+    nav.appendChild(btn);
+  });
+  const add=document.createElement('button');
+  add.className='add-year-btn'; add.textContent='+ Nou curs'; add.onclick=openYearModal;
+  nav.appendChild(add);
+}
+
+function renderFilters(){
+  const tf=document.getElementById('tag-filter'); tf.innerHTML='';
+  tags.forEach(t=>{
+    const pill=document.createElement('span');
+    pill.className='tag-pill'+(activeFilters.has(t.id)?'':' inactive');
+    pill.style.background=hexToRgba(t.color,0.13);
+    pill.style.borderColor=hexToRgba(t.color,0.4);
+    pill.style.color=t.color;
+    pill.textContent=t.name;
+    pill.onclick=()=>{activeFilters.has(t.id)?activeFilters.delete(t.id):activeFilters.add(t.id);renderFilters();renderGrid();};
+    tf.appendChild(pill);
+  });
+}
+
+function renderGrid(){
+  const grid=document.getElementById('grid'); grid.innerHTML='';
+  if(!activeYear) return;
+  MONTHS.forEach(m=>{
+    const monthNotes=notes.filter(n=>n.year_id===activeYear&&n.month_key===m.key);
+    const totalVisible=monthNotes.filter(n=>activeFilters.has(n.tag_id)).length;
+    const card=document.createElement('div'); card.className='month-card';
+    let groupsHtml='';
+    tags.filter(t=>activeFilters.has(t.id)).forEach(t=>{
+      const tagNotes=monthNotes.filter(n=>n.tag_id===t.id);
+      if(!tagNotes.length) return;
+      const items=tagNotes.map(n=>
+        `<li class="note-item"><span class="note-bullet" style="color:${t.color}">${bulletChar}</span><span class="note-text">${esc(n.text)}</span><button class="note-del" onclick="deleteNote('${n.id}')" title="Elimina">×</button></li>`
+      ).join('');
+      groupsHtml+=`<div class="notes-by-tag"><div class="tag-group-header"><span class="tag-group-label" style="background:${hexToRgba(t.color,0.13)};color:${t.color};border:0.5px solid ${hexToRgba(t.color,0.35)}">${esc(t.name)}</span></div><ul class="notes-list">${items}</ul></div>`;
+    });
+    const tagOptions=tags.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
+    const mkey=m.key;
+    card.innerHTML=`
+      <div class="month-header">
+        <span class="month-name"><span class="month-dot" style="background:${m.color}"></span>${m.label}</span>
+        ${totalVisible?`<span class="note-count">${totalVisible} nota${totalVisible!==1?'s':''}</span>`:''}
+      </div>
+      ${groupsHtml}
+      ${!totalVisible?'<p class="empty-state">Sense notes per ara</p>':''}
+      <div class="add-area">
+        <textarea id="inp-${mkey}" placeholder="Escriu una nota… (Enter per afegir, Shift+Enter per nova línia)" maxlength="500"></textarea>
+        <div class="add-footer">
+          <select id="sel-${mkey}">${tagOptions}</select>
+          <button id="btn-${mkey}" onclick="addNote('${mkey}')">+ Afegeix</button>
+        </div>
+      </div>`;
+    card.querySelector(`#inp-${mkey}`).addEventListener('keydown',e=>{
+      if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();addNote(mkey);}
+    });
+    grid.appendChild(card);
+  });
+}
+
+async function addNote(mkey){
+  const inp=document.getElementById('inp-'+mkey);
+  const sel=document.getElementById('sel-'+mkey);
+  const btn=document.getElementById('btn-'+mkey);
+  const val=(inp.value||'').trim();
+  if(!val||!activeYear) return;
+  btn.disabled=true;
+  syncState('loading','Guardant…');
+  const note={id:uid(),year_id:activeYear,month_key:mkey,tag_id:sel.value,text:val};
+  try{
+    await sb('POST','notes','',note);
+    notes.push(note);
+    inp.value='';
+    syncState('ok','Sincronitzat');
+    renderGrid();
+  }catch(e){
+    syncState('err','Error al guardar');
+    btn.disabled=false;
+  }
+}
+
+async function deleteNote(id){
+  syncState('loading','Eliminant…');
+  try{
+    await sb('DELETE','notes',`?id=eq.${id}`);
+    notes=notes.filter(n=>n.id!==id);
+    syncState('ok','Sincronitzat');
+    renderGrid();
+  }catch(e){syncState('err','Error al eliminar');}
+}
+
+function openYearModal(){
+  document.getElementById('year-overlay').style.display='flex';
+  document.getElementById('new-year-input').value='';
+  setTimeout(()=>document.getElementById('new-year-input').focus(),50);
+}
+function closeYearModal(){document.getElementById('year-overlay').style.display='none';}
+async function confirmAddYear(){
+  const val=(document.getElementById('new-year-input').value||'').trim();
+  if(!val||years.includes(val)){closeYearModal();return;}
+  syncState('loading','Guardant…');
+  try{
+    await sb('POST','years','',{id:val});
+    years.push(val); years.sort(); activeYear=val;
+    closeYearModal(); syncState('ok','Sincronitzat'); render();
+  }catch(e){syncState('err','Error al crear curs');}
+}
+document.getElementById('new-year-input').addEventListener('keydown',e=>{if(e.key==='Enter')confirmAddYear();if(e.key==='Escape')closeYearModal();});
+
+function openTagModal(){renderTagList();document.getElementById('tag-overlay').style.display='flex';}
+function closeTagModal(){document.getElementById('tag-overlay').style.display='none';render();}
+function renderTagList(){
+  const list=document.getElementById('tag-manage-list');
+  if(!tags.length){list.innerHTML='<p class="empty-state">Cap etiqueta definida</p>';return;}
+  list.innerHTML=tags.map(t=>`<div class="tag-manage-item"><span class="tag-swatch" style="background:${t.color}"></span><span class="tag-manage-name">${esc(t.name)}</span><button class="tag-manage-del" onclick="deleteTag('${t.id}')">×</button></div>`).join('');
+}
+async function addTag(){
+  const name=(document.getElementById('new-tag-name').value||'').trim();
+  const color=document.getElementById('new-tag-color').value;
+  if(!name) return;
+  const id='tag_'+uid(), sort_order=tags.length;
+  syncState('loading','Guardant…');
+  try{
+    await sb('POST','tags','',{id,name,color,sort_order});
+    tags.push({id,name,color,sort_order}); activeFilters.add(id);
+    document.getElementById('new-tag-name').value='';
+    syncState('ok','Sincronitzat'); renderTagList();
+  }catch(e){syncState('err','Error al crear etiqueta');}
+}
+async function deleteTag(id){
+  syncState('loading','Eliminant…');
+  try{
+    await sb('DELETE','tags',`?id=eq.${id}`);
+    tags=tags.filter(t=>t.id!==id); activeFilters.delete(id);
+    syncState('ok','Sincronitzat'); renderTagList();
+  }catch(e){syncState('err','Error al eliminar etiqueta');}
+}
+document.getElementById('new-tag-name').addEventListener('keydown',e=>{if(e.key==='Enter')addTag();});
+document.getElementById('tag-overlay').addEventListener('click',e=>{if(e.target===document.getElementById('tag-overlay'))closeTagModal();});
+document.getElementById('year-overlay').addEventListener('click',e=>{if(e.target===document.getElementById('year-overlay'))closeYearModal();});
+
+loadAll();
+</script>
+</body>
+</html>
